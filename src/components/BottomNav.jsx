@@ -1,9 +1,10 @@
-import { LayoutDashboard, Clock, BarChart3, Target, Settings, Plus, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, Clock, BarChart3, Target, Settings, Plus, ShieldCheck, Zap } from 'lucide-react';
 import { useApp } from '../lib/AppContext.jsx';
 import { useAuth } from '../lib/AuthContext.jsx';
 
 const baseTabs = [
   { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
+  { id: 'quick', label: 'Quick', icon: Zap },
   { id: 'history', label: 'History', icon: Clock },
   { id: 'analytics', label: 'Stats', icon: BarChart3 },
   { id: 'budgets', label: 'Budgets', icon: Target },

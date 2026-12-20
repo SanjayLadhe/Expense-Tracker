@@ -7,6 +7,8 @@ import {
   CURRENCY_SYMBOLS,
   mergeCategories,
   evaluateExpression,
+  EMOJI_CHOICES,
+  firstEmoji,
 } from '../lib/categories.js';
 import IconRenderer from './IconRenderer.jsx';
 
@@ -404,6 +406,29 @@ export default function AddExpense() {
                   <IconRenderer name={ic} size={18} style={{ color: newCatColor }} />
                 </button>
               ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {EMOJI_CHOICES.slice(0, 10).map((em) => (
+                <button
+                  key={em}
+                  type="button"
+                  onClick={() => setNewCatIcon(em)}
+                  aria-label={`Emoji ${em}`}
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg border text-lg ${newCatIcon === em ? 'border-[#3B82F6] ring-2 ring-[#3B82F6]' : 'dark:border-[#2D3148] border-gray-300'}`}
+                >
+                  {em}
+                </button>
+              ))}
+              <input
+                type="text"
+                placeholder="Any emoji"
+                aria-label="Custom emoji"
+                onChange={(e) => {
+                  const em = firstEmoji(e.target.value);
+                  if (em) setNewCatIcon(em);
+                }}
+                className="h-9 w-28 rounded-lg border px-2 text-sm dark:bg-[#222536] bg-white dark:border-[#2D3148] border-gray-300 dark:text-[#F1F5F9] text-gray-900"
+              />
             </div>
             <div className="flex flex-wrap gap-2">
               {CAT_COLORS.map((c) => (

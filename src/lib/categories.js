@@ -259,3 +259,18 @@ export function evaluateExpression(input) {
     return null;
   }
 }
+
+// A category icon is either a lucide icon name or a single emoji.
+export const isEmojiIcon = (v) => typeof v === 'string' && /\p{Extended_Pictographic}/u.test(v);
+
+export const EMOJI_CHOICES = [
+  '🍔', '☕', '🚕', '🛍️', '🧾', '🎬', '💊', '🐾', '🏋️', '✈️',
+  '🎁', '🍼', '💇', '🪴', '📚', '🏠', '💡', '📱', '🎮', '💰',
+];
+
+// Keep only the first emoji (grapheme) of whatever was typed or pasted.
+export function firstEmoji(v) {
+  const seg = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(v || '')];
+  const hit = seg.find((s) => isEmojiIcon(s.segment));
+  return hit ? hit.segment : '';
+}

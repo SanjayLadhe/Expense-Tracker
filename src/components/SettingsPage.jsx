@@ -15,10 +15,11 @@ import {
   Coins,
   FolderTree,
   RotateCcw,
+  Zap,
   Info,
 } from 'lucide-react';
 import { useApp } from '../lib/AppContext.jsx';
-import { DEFAULT_CATEGORIES, CURRENCY_SYMBOLS, PAYMENT_MODES, mergeCategories, buildOverride, HIDDEN_MARK } from '../lib/categories.js';
+import { DEFAULT_CATEGORIES, CURRENCY_SYMBOLS, PAYMENT_MODES, mergeCategories, buildOverride, HIDDEN_MARK, EMOJI_CHOICES, firstEmoji, isEmojiIcon } from '../lib/categories.js';
 import { storage } from '../lib/storage.js';
 import IconRenderer from './IconRenderer.jsx';
 
@@ -824,6 +825,36 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div>
+                  <p className="mb-2 text-xs font-medium dark:text-[#9CA3AF] text-gray-600">Emoji</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {EMOJI_CHOICES.map((em) => (
+                      <button
+                        key={em}
+                        type="button"
+                        onClick={() => setCatIcon(em)}
+                        aria-label={`Emoji ${em}`}
+                        className={`flex size-10 items-center justify-center rounded-xl border text-xl ${
+                          catIcon === em
+                            ? 'border-[#3B82F6] bg-[#3B82F6]/15'
+                            : 'border-gray-200 dark:border-[#2D3148] dark:bg-[#1A1D28] bg-white'
+                        }`}
+                      >
+                        {em}
+                      </button>
+                    ))}
+                    <input
+                      className={`${INPUT} !w-28`}
+                      value={isEmojiIcon(catIcon) && !EMOJI_CHOICES.includes(catIcon) ? catIcon : ''}
+                      onChange={(e) => {
+                        const em = firstEmoji(e.target.value);
+                        if (em) setCatIcon(em);
+                      }}
+                      placeholder="Any emoji"
+                      aria-label="Custom emoji"
+                    />
+                  </div>
+                </div>
+                <div>
                   <p className="mb-2 text-xs font-medium dark:text-[#9CA3AF] text-gray-600">Icon</p>
                   <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
                     {ICON_PICKER_NAMES.map((name) => (
@@ -923,6 +954,29 @@ export default function SettingsPage() {
                 </div>
               </div>
             )}
+          </div>
+        </SettingsSection>
+
+        <SettingsSection title="Back Tap, Siri & shortcuts" subtitle="Log from the lock screen or by tapping your phone" icon={Zap}>
+          <div className="space-y-3 text-sm dark:text-[#9CA3AF] text-gray-600">
+            <p>
+              1. Open this app in Safari and use Share → Add to Home Screen.
+              <br />
+              2. In the iOS Shortcuts app, create a shortcut with one action: <b>Open URLs</b>.
+              <br />
+              3. Use this link as the URL (replace the amount/category as you like):
+            </p>
+            <code className="block break-all rounded-lg p-3 text-xs dark:bg-[#1A1D28] bg-gray-100 dark:text-[#F1F5F9] text-gray-800">
+              {`${window.location.origin}/?quick=1`}
+            </code>
+            <p>
+              4. Settings → Accessibility → Touch → Back Tap → Double Tap → pick that shortcut. Name it
+              &quot;Log expense&quot; and Siri will run it too.
+            </p>
+            <p>
+              Add <code>&amp;amount=250&amp;category=transport&amp;note=Cab&amp;save=1</code> to save instantly. The
+              app still opens for a moment. Truly silent logging needs a backend endpoint and is not set up yet.
+            </p>
           </div>
         </SettingsSection>
 
