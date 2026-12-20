@@ -17,6 +17,7 @@ export function getQuickLink() {
   return (cached = {
     amount: p.get('amount') || '',
     category: p.get('category') || '',
+    subCategory: p.get('subcategory') || '',
     note: p.get('note') || '',
     credit: p.get('credit') === '1',
     save: p.get('save') === '1',

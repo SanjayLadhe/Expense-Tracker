@@ -24,10 +24,12 @@ export default function QuickLog() {
   const [categoryId, setCategoryId] = useState(
     categories.some((c) => c.id === link?.category) ? link.category : '',
   );
+  const [subCategory, setSubCategory] = useState(link?.subCategory ?? '');
   const [date, setDate] = useState(localISO(0));
   const [credit, setCredit] = useState(Boolean(link?.credit));
   const [note, setNote] = useState(link?.note ?? '');
 
+  const subs = categories.find((c) => c.id === categoryId)?.subCategories ?? [];
   const result = evaluateExpression(amount);
   const isExpr = /[+\-×÷]/.test(amount.replace(/^-/, ''));
 
@@ -38,7 +40,7 @@ export default function QuickLog() {
       id: `exp_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
       amount: credit ? -value : value,
       category: catId,
-      subCategory: '',
+      subCategory: catId === categoryId ? subCategory : link?.subCategory ?? '',
       date,
       paymentMode: 'upi',
       note: note.trim(),
@@ -52,6 +54,7 @@ export default function QuickLog() {
     setNote('');
     setCredit(false);
     setCategoryId('');
+    setSubCategory('');
   };
 
   // Shortcut asked for an instant save and supplied everything needed.
@@ -117,7 +120,10 @@ export default function QuickLog() {
           <button
             key={c.id}
             type="button"
-            onClick={() => setCategoryId(c.id)}
+            onClick={() => {
+              setCategoryId(c.id);
+              setSubCategory('');
+            }}
             className={`flex shrink-0 items-center gap-2 ${chip(categoryId === c.id)}`}
           >
             <IconRenderer name={c.icon} size={16} style={{ color: categoryId === c.id ? '#fff' : c.color }} />
@@ -125,6 +131,21 @@ export default function QuickLog() {
           </button>
         ))}
       </div>
+
+      {subs.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {subs.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setSubCategory(subCategory === s ? '' : s)}
+              className={`shrink-0 ${chip(subCategory === s)}`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
 
       <input
         type="text"

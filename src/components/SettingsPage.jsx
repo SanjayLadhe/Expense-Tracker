@@ -15,10 +15,11 @@ import {
   Coins,
   FolderTree,
   RotateCcw,
+  Zap,
   Info,
 } from 'lucide-react';
 import { useApp } from '../lib/AppContext.jsx';
-import { DEFAULT_CATEGORIES, CURRENCY_SYMBOLS, PAYMENT_MODES, mergeCategories, buildOverride, HIDDEN_MARK } from '../lib/categories.js';
+import { DEFAULT_CATEGORIES, CURRENCY_SYMBOLS, PAYMENT_MODES, mergeCategories, buildOverride, HIDDEN_MARK, EMOJI_CHOICES, firstEmoji, isEmojiIcon } from '../lib/categories.js';
 import { storage } from '../lib/storage.js';
 import IconRenderer from './IconRenderer.jsx';
 
@@ -822,6 +823,36 @@ export default function SettingsPage() {
                     onChange={(e) => setCatName(e.target.value)}
                     placeholder="e.g. Pet care"
                   />
+                </div>
+                <div>
+                  <p className="mb-2 text-xs font-medium dark:text-[#9CA3AF] text-gray-600">Emoji</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {EMOJI_CHOICES.map((em) => (
+                      <button
+                        key={em}
+                        type="button"
+                        onClick={() => setCatIcon(em)}
+                        aria-label={`Emoji ${em}`}
+                        className={`flex size-10 items-center justify-center rounded-xl border text-xl ${
+                          catIcon === em
+                            ? 'border-[#3B82F6] bg-[#3B82F6]/15'
+                            : 'border-gray-200 dark:border-[#2D3148] dark:bg-[#1A1D28] bg-white'
+                        }`}
+                      >
+                        {em}
+                      </button>
+                    ))}
+                    <input
+                      className={`${INPUT} !w-28`}
+                      value={isEmojiIcon(catIcon) && !EMOJI_CHOICES.includes(catIcon) ? catIcon : ''}
+                      onChange={(e) => {
+                        const em = firstEmoji(e.target.value);
+                        if (em) setCatIcon(em);
+                      }}
+                      placeholder="Any emoji"
+                      aria-label="Custom emoji"
+                    />
+                  </div>
                 </div>
                 <div>
                   <p className="mb-2 text-xs font-medium dark:text-[#9CA3AF] text-gray-600">Icon</p>
