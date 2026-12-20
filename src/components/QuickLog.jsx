@@ -3,6 +3,7 @@ import { Delete, Check, Undo2 } from 'lucide-react';
 import { useApp } from '../lib/AppContext.jsx';
 import { CURRENCY_SYMBOLS, mergeCategories, evaluateExpression } from '../lib/categories.js';
 import { getQuickLink } from '../lib/quickLink.js';
+import { toBase } from '../lib/plans.js';
 import IconRenderer from './IconRenderer.jsx';
 
 function localISO(offsetDays = 0) {
@@ -15,9 +16,11 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'];
 const OPS = ['+', '-', '×', '÷'];
 
 export default function QuickLog() {
-  const { settings, customCategories, addExpense, addToast, dispatch } = useApp();
+  const { settings, customCategories, extras, addExpense, addToast, dispatch } = useApp();
   const categories = useMemo(() => mergeCategories(customCategories), [customCategories]);
-  const symbol = CURRENCY_SYMBOLS[settings.currency] ?? '₹';
+  const [walletId, setWalletId] = useState('main');
+  const wallet = extras.wallets.find((w) => w.id === walletId);
+  const symbol = CURRENCY_SYMBOLS[wallet?.currency ?? settings.currency] ?? '₹';
 
   const [link] = useState(getQuickLink);
   const [amount, setAmount] = useState(link?.amount ?? '');
@@ -36,9 +39,19 @@ export default function QuickLog() {
   const save = (value = result, catId = categoryId) => {
     if (!(value > 0)) return addToast('Enter an amount greater than 0', 'error');
     if (!catId) return addToast('Pick a category', 'error');
+    const id = `exp_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+    const signed = credit ? -value : value;
+    if (wallet) {
+      dispatch({
+        type: 'SET_EXTRAS',
+        payload: {
+          walletMeta: { ...extras.walletMeta, [id]: { walletId: wallet.id, original: signed, currency: wallet.currency } },
+        },
+      });
+    }
     addExpense({
-      id: `exp_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
-      amount: credit ? -value : value,
+      id,
+      amount: wallet ? toBase(signed, wallet) : signed,
       category: catId,
       subCategory: catId === categoryId ? subCategory : link?.subCategory ?? '',
       date,
@@ -131,6 +144,16 @@ export default function QuickLog() {
           </button>
         ))}
       </div>
+
+      {extras.wallets.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Wallet">
+          {[{ id: 'main', name: 'Main', currency: settings.currency }, ...extras.wallets].map((w) => (
+            <button key={w.id} type="button" onClick={() => setWalletId(w.id)} className={`shrink-0 ${chip(walletId === w.id)}`}>
+              {w.name} · {w.currency}
+            </button>
+          ))}
+        </div>
+      )}
 
       {subs.length > 0 && (
         <div className="flex gap-2 overflow-x-auto pb-1">

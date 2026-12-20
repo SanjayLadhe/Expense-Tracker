@@ -16,11 +16,13 @@ import {
   FolderTree,
   RotateCcw,
   Zap,
+  Lock,
   Info,
 } from 'lucide-react';
 import { useApp } from '../lib/AppContext.jsx';
 import { DEFAULT_CATEGORIES, CURRENCY_SYMBOLS, PAYMENT_MODES, mergeCategories, buildOverride, HIDDEN_MARK, EMOJI_CHOICES, firstEmoji, isEmojiIcon } from '../lib/categories.js';
 import { storage } from '../lib/storage.js';
+import { lockSupported, getLockConfig, enableLock, disableLock } from '../lib/appLock.js';
 import IconRenderer from './IconRenderer.jsx';
 
 const CARD =
@@ -538,26 +540,62 @@ export default function SettingsPage() {
     addToast('Backup downloaded');
   };
 
+  const loadCsvText = (text, name) => {
+    const rows = parseCsv(text);
+    if (!rows.length) {
+      addToast('Empty CSV', 'error');
+      return;
+    }
+    const headers = rows[0];
+    setCsvFileName(name);
+    setCsvHeaders(headers);
+    setCsvRows(rows.slice(1));
+    setCsvMapping(autoMapHeaders(headers));
+  };
+
   const onCsvFile = (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    setCsvFileName(file.name);
     const reader = new FileReader();
-    reader.onload = () => {
-      const text = String(reader.result ?? '');
-      const rows = parseCsv(text);
-      if (!rows.length) {
-        addToast('Empty CSV', 'error');
-        return;
-      }
-      const headers = rows[0];
-      const body = rows.slice(1);
-      setCsvHeaders(headers);
-      setCsvRows(body);
-      setCsvMapping(autoMapHeaders(headers));
-    };
+    reader.onload = () => loadCsvText(String(reader.result ?? ''), file.name);
     reader.readAsText(file);
+  };
+
+  const [lockOn, setLockOn] = useState(() => !!getLockConfig());
+  const toggleLock = async () => {
+    try {
+      if (lockOn) {
+        disableLock();
+        setLockOn(false);
+        addToast('App lock turned off');
+      } else {
+        await enableLock();
+        setLockOn(true);
+        addToast('App lock turned on');
+      }
+    } catch {
+      addToast('Could not set up the lock on this device', 'error');
+    }
+  };
+
+  const [sheetUrl, setSheetUrl] = useState('');
+  const importFromSheet = async () => {
+    const m = sheetUrl.match(/\/spreadsheets\/d\/(e\/)?([\w-]+)/);
+    if (!m) return addToast('Paste a Google Sheets link', 'error');
+    const gid = sheetUrl.match(/[#&?]gid=(\d+)/)?.[1];
+    const url = /\/pub(\?|$)/.test(sheetUrl)
+      ? sheetUrl
+      : `https://docs.google.com/spreadsheets/d/${m[2]}/export?format=csv${gid ? `&gid=${gid}` : ''}`;
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(String(r.status));
+      const text = await r.text();
+      if (/^\s*<(!doctype|html)/i.test(text)) throw new Error('not csv');
+      loadCsvText(text, 'Google Sheet');
+    } catch {
+      addToast('Could not read the sheet. Use File → Share → Publish to web → CSV and paste that link.', 'error');
+    }
   };
 
   const mappingFields = [
@@ -957,6 +995,28 @@ export default function SettingsPage() {
           </div>
         </SettingsSection>
 
+        <SettingsSection title="App lock" subtitle="Face ID, fingerprint or device PIN" icon={Lock}>
+          {lockSupported() ? (
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={toggleLock}
+                className="rounded-xl bg-[#3B82F6] px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-600"
+              >
+                {lockOn ? 'Turn off app lock' : 'Turn on app lock'}
+              </button>
+              <p className="text-xs dark:text-[#9CA3AF] text-gray-600">
+                {lockOn ? 'On.' : 'Off.'} Locks when you open the app and after it has been in the background for 30 seconds.
+                This keeps people out of the screen on this device. It does not encrypt your data.
+              </p>
+            </div>
+          ) : (
+            <p className="text-sm dark:text-[#9CA3AF] text-gray-600">
+              This browser or connection does not support biometric lock. It needs HTTPS and a device with Face ID, fingerprint or a PIN.
+            </p>
+          )}
+        </SettingsSection>
+
         <SettingsSection title="Back Tap, Siri & shortcuts" subtitle="Log from the lock screen or by tapping your phone" icon={Zap}>
           <div className="space-y-3 text-sm dark:text-[#9CA3AF] text-gray-600">
             <p>
@@ -1040,6 +1100,22 @@ export default function SettingsPage() {
                 <Upload className="size-4" aria-hidden />
                 Choose CSV file
               </button>
+              <div className="mt-3 flex gap-2">
+                <input
+                  className="w-full rounded-xl border px-3 py-2.5 text-sm outline-none dark:bg-[#1A1D28] bg-gray-50 dark:border-[#2D3148] border-gray-300 dark:text-[#F1F5F9] text-gray-900"
+                  placeholder="…or paste a Google Sheets link"
+                  aria-label="Google Sheets link"
+                  value={sheetUrl}
+                  onChange={(e) => setSheetUrl(e.target.value)}
+                />
+                <button
+                  type="button"
+                  onClick={importFromSheet}
+                  className="shrink-0 rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-semibold dark:border-[#2D3148] dark:text-[#F1F5F9] text-gray-900"
+                >
+                  Load sheet
+                </button>
+              </div>
               {csvFileName && (
                 <p className="mt-2 text-xs dark:text-[#9CA3AF] text-gray-600">Selected: {csvFileName}</p>
               )}

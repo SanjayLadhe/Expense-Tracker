@@ -16,7 +16,16 @@ const DEFAULT_SETTINGS = {
 
 const DEFAULT_GOAL = { targetAmount: 0, currentAmount: 0, targetDate: '', name: '' };
 
+export const DEFAULT_EXTRAS = {
+  budgets: [],
+  goals: [],
+  upcoming: [],
+  wallets: [],
+  walletMeta: {},
+};
+
 const initialState = {
+  extras: DEFAULT_EXTRAS,
   expenses: [],
   settings: DEFAULT_SETTINGS,
   customCategories: [],
@@ -26,7 +35,7 @@ const initialState = {
   showAddModal: false,
   toasts: [],
   searchQuery: '',
-  filters: { dateRange: null, category: null, paymentMode: null, amountMin: null, amountMax: null },
+  filters: { dateRange: null, category: null, subCategory: null, tag: null, wallet: null, kind: null, paymentMode: null, amountMin: null, amountMax: null },
   sortBy: 'date-desc',
   selectedMonth: currentYM,
   loaded: false,
@@ -68,6 +77,9 @@ function reducer(state, action) {
 
     case 'SET_CUSTOM_CATEGORIES':
       return { ...state, customCategories: action.payload };
+
+    case 'SET_EXTRAS':
+      return { ...state, extras: { ...state.extras, ...action.payload } };
 
     case 'SET_SAVINGS_GOAL': {
       const goal = { ...state.savingsGoal, ...action.payload };
@@ -121,6 +133,7 @@ export function AppProvider({ children }) {
     const cachedExpenses = storage.getExpensesLocal();
     const cachedCategories = storage.getCustomCategoriesLocal();
     const cachedGoal = { ...DEFAULT_GOAL, ...storage.getSavingsGoalLocal() };
+    const cachedExtras = { ...DEFAULT_EXTRAS, ...storage.getExtrasLocal() };
 
     dispatch({
       type: 'INIT',
@@ -129,6 +142,7 @@ export function AppProvider({ children }) {
         expenses: cachedExpenses,
         customCategories: cachedCategories,
         savingsGoal: cachedGoal,
+        extras: cachedExtras,
       },
     });
 
@@ -171,6 +185,9 @@ export function AppProvider({ children }) {
     }
     if (prev.customCategories !== state.customCategories && prev.loaded) {
       storage.setCustomCategories(state.customCategories);
+    }
+    if (prev.extras !== state.extras && prev.loaded) {
+      storage.setExtrasLocal(state.extras);
     }
     if (prev.savingsGoal !== state.savingsGoal && prev.loaded) {
       storage.setSavingsGoal(state.savingsGoal);

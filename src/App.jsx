@@ -6,6 +6,8 @@ import BottomNav from './components/BottomNav.jsx';
 import Toast from './components/Toast.jsx';
 import Dashboard from './components/Dashboard.jsx';
 import AddExpense from './components/AddExpense.jsx';
+import Plans from './components/Plans.jsx';
+import AppLock from './components/AppLock.jsx';
 import QuickLog from './components/QuickLog.jsx';
 import { hasQuickLink } from './lib/quickLink.js';
 import History from './components/History.jsx';
@@ -55,6 +57,8 @@ function TabContent({ activeTab }) {
           <AddExpense />
         </div>
       );
+    case 'plans':
+      return <Plans />;
     case 'quick':
       return <QuickLog />;
     case 'history':
@@ -146,6 +150,7 @@ export default function App() {
   }
 
   return (
+    <AppLock>
     <div className="min-h-screen dark:bg-[#0F1117] bg-[#F8FAFC]">
       <Sidebar />
       <main className="min-h-screen pb-28 md:ml-[240px] md:pb-0">
@@ -156,5 +161,6 @@ export default function App() {
 
       {showAddModal && <AddExpense />}
     </div>
+    </AppLock>
   );
 }
