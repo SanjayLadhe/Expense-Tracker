@@ -14,6 +14,7 @@ import {
   Palette,
   Coins,
   FolderTree,
+  RotateCcw,
   Info,
 } from 'lucide-react';
 import { useApp } from '../lib/AppContext.jsx';
@@ -464,6 +465,24 @@ export default function SettingsPage() {
     setCategoryFormOpen(false);
   };
 
+  const hiddenCategories = useMemo(
+    () =>
+      DEFAULT_CATEGORIES.filter((d) =>
+        customCategories.some((c) => c.id === d.id && (c.subCategories || []).includes(HIDDEN_MARK)),
+      ),
+    [customCategories],
+  );
+
+  // Dropping the override entry brings the category back exactly as shipped.
+  const restoreCategories = (ids) => {
+    const set = new Set(ids);
+    dispatch({
+      type: 'SET_CUSTOM_CATEGORIES',
+      payload: customCategories.filter((c) => !set.has(c.id)),
+    });
+    addToast(ids.length > 1 ? 'Categories restored' : 'Category restored');
+  };
+
   const deleteCustomCategory = (id) => {
     const rest = customCategories.filter((c) => c.id !== id);
     const def = DEFAULT_CATEGORIES.find((c) => c.id === id);
@@ -732,6 +751,45 @@ export default function SettingsPage() {
               );
             })}
           </div>
+
+          {hiddenCategories.length > 0 && (
+            <div className="rounded-xl border border-gray-200 p-3 dark:border-[#2D3148]">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="text-sm font-medium dark:text-[#F1F5F9] text-gray-900">
+                  Hidden categories ({hiddenCategories.length})
+                </p>
+                <button
+                  type="button"
+                  onClick={() => restoreCategories(hiddenCategories.map((c) => c.id))}
+                  className="inline-flex items-center gap-1 text-sm font-medium text-[#3B82F6]"
+                >
+                  <RotateCcw className="size-4" aria-hidden /> Restore all
+                </button>
+              </div>
+              <div className="space-y-2">
+                {hiddenCategories.map((cat) => (
+                  <div key={cat.id} className="flex items-center gap-3">
+                    <span
+                      className="flex size-8 items-center justify-center rounded-lg text-white"
+                      style={{ backgroundColor: cat.color }}
+                    >
+                      <IconRenderer name={cat.icon} size={18} className="text-white" />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-sm dark:text-[#F1F5F9] text-gray-900">
+                      {cat.name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => restoreCategories([cat.id])}
+                      className="rounded-lg border border-gray-300 px-3 py-1 text-sm font-medium dark:border-[#2D3148] dark:text-[#F1F5F9] text-gray-800 hover:bg-gray-50 dark:hover:bg-[#1A1D28]"
+                    >
+                      Restore
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="rounded-xl border border-dashed border-gray-300 dark:border-[#2D3148]">
             <button
