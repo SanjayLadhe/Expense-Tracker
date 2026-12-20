@@ -538,26 +538,45 @@ export default function SettingsPage() {
     addToast('Backup downloaded');
   };
 
+  const loadCsvText = (text, name) => {
+    const rows = parseCsv(text);
+    if (!rows.length) {
+      addToast('Empty CSV', 'error');
+      return;
+    }
+    const headers = rows[0];
+    setCsvFileName(name);
+    setCsvHeaders(headers);
+    setCsvRows(rows.slice(1));
+    setCsvMapping(autoMapHeaders(headers));
+  };
+
   const onCsvFile = (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    setCsvFileName(file.name);
     const reader = new FileReader();
-    reader.onload = () => {
-      const text = String(reader.result ?? '');
-      const rows = parseCsv(text);
-      if (!rows.length) {
-        addToast('Empty CSV', 'error');
-        return;
-      }
-      const headers = rows[0];
-      const body = rows.slice(1);
-      setCsvHeaders(headers);
-      setCsvRows(body);
-      setCsvMapping(autoMapHeaders(headers));
-    };
+    reader.onload = () => loadCsvText(String(reader.result ?? ''), file.name);
     reader.readAsText(file);
+  };
+
+  const [sheetUrl, setSheetUrl] = useState('');
+  const importFromSheet = async () => {
+    const m = sheetUrl.match(/\/spreadsheets\/d\/(e\/)?([\w-]+)/);
+    if (!m) return addToast('Paste a Google Sheets link', 'error');
+    const gid = sheetUrl.match(/[#&?]gid=(\d+)/)?.[1];
+    const url = /\/pub(\?|$)/.test(sheetUrl)
+      ? sheetUrl
+      : `https://docs.google.com/spreadsheets/d/${m[2]}/export?format=csv${gid ? `&gid=${gid}` : ''}`;
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(String(r.status));
+      const text = await r.text();
+      if (/^\s*<(!doctype|html)/i.test(text)) throw new Error('not csv');
+      loadCsvText(text, 'Google Sheet');
+    } catch {
+      addToast('Could not read the sheet. Use File → Share → Publish to web → CSV and paste that link.', 'error');
+    }
   };
 
   const mappingFields = [
@@ -1040,6 +1059,22 @@ export default function SettingsPage() {
                 <Upload className="size-4" aria-hidden />
                 Choose CSV file
               </button>
+              <div className="mt-3 flex gap-2">
+                <input
+                  className="w-full rounded-xl border px-3 py-2.5 text-sm outline-none dark:bg-[#1A1D28] bg-gray-50 dark:border-[#2D3148] border-gray-300 dark:text-[#F1F5F9] text-gray-900"
+                  placeholder="…or paste a Google Sheets link"
+                  aria-label="Google Sheets link"
+                  value={sheetUrl}
+                  onChange={(e) => setSheetUrl(e.target.value)}
+                />
+                <button
+                  type="button"
+                  onClick={importFromSheet}
+                  className="shrink-0 rounded-xl border border-gray-300 px-4 py-2.5 text-sm font-semibold dark:border-[#2D3148] dark:text-[#F1F5F9] text-gray-900"
+                >
+                  Load sheet
+                </button>
+              </div>
               {csvFileName && (
                 <p className="mt-2 text-xs dark:text-[#9CA3AF] text-gray-600">Selected: {csvFileName}</p>
               )}

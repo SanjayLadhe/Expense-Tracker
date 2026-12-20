@@ -35,7 +35,7 @@ const initialState = {
   showAddModal: false,
   toasts: [],
   searchQuery: '',
-  filters: { dateRange: null, category: null, paymentMode: null, amountMin: null, amountMax: null },
+  filters: { dateRange: null, category: null, subCategory: null, tag: null, wallet: null, kind: null, paymentMode: null, amountMin: null, amountMax: null },
   sortBy: 'date-desc',
   selectedMonth: currentYM,
   loaded: false,

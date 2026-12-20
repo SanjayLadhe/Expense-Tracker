@@ -78,6 +78,10 @@ function matchesSearch(expense, q, categoryName) {
 function activeFilterCount(filters) {
   let n = 0;
   if (filters.category) n += 1;
+  if (filters.subCategory) n += 1;
+  if (filters.tag) n += 1;
+  if (filters.wallet) n += 1;
+  if (filters.kind) n += 1;
   if (filters.paymentMode) n += 1;
   const dr = filters.dateRange;
   if (dr && (dr.start || dr.end)) n += 1;
@@ -153,6 +157,7 @@ export default function History() {
     customCategories,
     settings,
     searchQuery,
+    extras,
     filters,
     sortBy,
     selectedMonth,
@@ -189,6 +194,16 @@ export default function History() {
     [sym]
   );
 
+  const allCats = useMemo(() => mergeCategories(customCategories ?? []), [customCategories]);
+  const subOptions = useMemo(() => {
+    const picked = filters.category ? allCats.filter((c) => c.id === filters.category) : allCats;
+    return [...new Set([...picked.flatMap((c) => c.subCategories || []), ...expenses.map((e) => e.subCategory).filter(Boolean)])].sort();
+  }, [allCats, filters.category, expenses]);
+  const tagOptions = useMemo(
+    () => [...new Set(expenses.flatMap((e) => (Array.isArray(e.tags) ? e.tags : [])))].sort(),
+    [expenses],
+  );
+
   const filteredSorted = useMemo(() => {
     const base =
       selectedMonth === 'all' ? expenses : getCurrentMonthExpenses();
@@ -202,6 +217,11 @@ export default function History() {
       if (q && !matchesSearch(e, q, categoryName)) return false;
 
       if (filters.category && e.category !== filters.category) return false;
+      if (filters.subCategory && (e.subCategory ?? e.subcategory) !== filters.subCategory) return false;
+      if (filters.tag && !(Array.isArray(e.tags) ? e.tags : []).includes(filters.tag)) return false;
+      if (filters.wallet && (extras?.walletMeta?.[e.id]?.walletId ?? 'main') !== filters.wallet) return false;
+      if (filters.kind === 'credit' && !(Number(e.amount) < 0)) return false;
+      if (filters.kind === 'expense' && Number(e.amount) < 0) return false;
 
       const pay = e.paymentMode ?? e.payment;
       if (filters.paymentMode && pay !== filters.paymentMode) return false;
@@ -238,6 +258,7 @@ export default function History() {
     searchQuery,
     filters,
     sortBy,
+    extras,
   ]);
 
   const totalFilteredAmount = useMemo(
@@ -463,6 +484,64 @@ export default function History() {
               ))}
             </select>
           </div>
+
+          <div className="flex flex-col gap-1 min-w-[140px] flex-1">
+            <label className={`text-xs font-medium ${TEXT_SECONDARY}`}>Sub-category</label>
+            <select
+              className={`${INPUT} py-2 text-sm`}
+              value={filters.subCategory ?? ''}
+              onChange={(e) => dispatch({ type: 'SET_FILTERS', payload: { subCategory: e.target.value || null } })}
+            >
+              <option value="">All sub-categories</option>
+              {subOptions.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1 min-w-[140px] flex-1">
+            <label className={`text-xs font-medium ${TEXT_SECONDARY}`}>Tag</label>
+            <select
+              className={`${INPUT} py-2 text-sm`}
+              value={filters.tag ?? ''}
+              onChange={(e) => dispatch({ type: 'SET_FILTERS', payload: { tag: e.target.value || null } })}
+            >
+              <option value="">All tags</option>
+              {tagOptions.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1 min-w-[140px] flex-1">
+            <label className={`text-xs font-medium ${TEXT_SECONDARY}`}>Type</label>
+            <select
+              className={`${INPUT} py-2 text-sm`}
+              value={filters.kind ?? ''}
+              onChange={(e) => dispatch({ type: 'SET_FILTERS', payload: { kind: e.target.value || null } })}
+            >
+              <option value="">Expenses &amp; credits</option>
+              <option value="expense">Expenses only</option>
+              <option value="credit">Credits only</option>
+            </select>
+          </div>
+
+          {extras?.wallets?.length > 0 && (
+            <div className="flex flex-col gap-1 min-w-[140px] flex-1">
+              <label className={`text-xs font-medium ${TEXT_SECONDARY}`}>Wallet</label>
+              <select
+                className={`${INPUT} py-2 text-sm`}
+                value={filters.wallet ?? ''}
+                onChange={(e) => dispatch({ type: 'SET_FILTERS', payload: { wallet: e.target.value || null } })}
+              >
+                <option value="">All wallets</option>
+                <option value="main">Main wallet</option>
+                {extras.wallets.map((w) => (
+                  <option key={w.id} value={w.id}>{w.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="flex flex-col gap-1 min-w-[140px] flex-1">
             <label className={`text-xs font-medium ${TEXT_SECONDARY}`}>Payment</label>
