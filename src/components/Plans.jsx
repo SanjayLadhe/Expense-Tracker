@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { useApp } from '../lib/AppContext.jsx';
 import BudgetsTab from './plans/BudgetsTab.jsx';
 import GoalsTab from './plans/GoalsTab.jsx';
+import UpcomingTab from './plans/UpcomingTab.jsx';
 
 const TABS = [
   { id: 'budgets', label: 'Budgets', Cmp: BudgetsTab },
   { id: 'goals', label: 'Goals', Cmp: GoalsTab },
+  { id: 'upcoming', label: 'Upcoming', Cmp: UpcomingTab },
 ];
 
 export default function Plans() {
