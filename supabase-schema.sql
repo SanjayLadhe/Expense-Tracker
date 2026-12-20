@@ -229,6 +229,7 @@ alter table expenses enable row level security;
 alter table settings enable row level security;
 alter table custom_categories enable row level security;
 alter table savings_goal enable row level security;
+alter table user_extras enable row level security;
 
 -- profiles: every authenticated user can read their own row
 -- (kept approval-agnostic on purpose — App.jsx needs to read is_approved
@@ -357,3 +358,41 @@ create policy "savings_goal_update_own"
   to authenticated
   using (user_id = auth.uid() and (public.is_approved() or public.is_admin()))
   with check (user_id = auth.uid() and (public.is_approved() or public.is_admin()));
+
+-- ---------------------------------------------------------------------------
+-- 5. User extras: budgets, goals, upcoming items and wallets (one row per user)
+-- `data` holds the whole object; the app resolves conflicts by last write wins
+-- using updated_at.
+-- ---------------------------------------------------------------------------
+create table if not exists user_extras (
+  user_id     uuid primary key references auth.users(id) on delete cascade,
+  data        jsonb not null default '{}'::jsonb,
+  updated_at  timestamptz not null default now()
+);
+
+alter table user_extras enable row level security;
+
+drop policy if exists "user_extras_select_own" on user_extras;
+create policy "user_extras_select_own"
+  on user_extras for select
+  to authenticated
+  using (user_id = auth.uid() and (public.is_approved() or public.is_admin()));
+
+drop policy if exists "user_extras_insert_own" on user_extras;
+create policy "user_extras_insert_own"
+  on user_extras for insert
+  to authenticated
+  with check (user_id = auth.uid() and (public.is_approved() or public.is_admin()));
+
+drop policy if exists "user_extras_update_own" on user_extras;
+create policy "user_extras_update_own"
+  on user_extras for update
+  to authenticated
+  using (user_id = auth.uid() and (public.is_approved() or public.is_admin()))
+  with check (user_id = auth.uid() and (public.is_approved() or public.is_admin()));
+
+drop policy if exists "user_extras_delete_own" on user_extras;
+create policy "user_extras_delete_own"
+  on user_extras for delete
+  to authenticated
+  using (user_id = auth.uid() and (public.is_approved() or public.is_admin()));

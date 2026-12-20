@@ -88,6 +88,39 @@ function rowToCategory(r) {
   };
 }
 
+let lastSyncedExtras = null;
+
+const hasExtrasData = (x) =>
+  !!x && (['budgets', 'goals', 'upcoming', 'wallets'].some((k) => Array.isArray(x[k]) && x[k].length) ||
+    Object.keys(x.walletMeta ?? {}).length > 0);
+
+// One-time union for data saved before sync existed: items are matched by id and
+// the server copy wins ties, so nothing from either side is dropped.
+function mergeExtras(local, remote) {
+  const byId = (a = [], b = []) => {
+    const seen = new Set(b.map((x) => x.id));
+    return [...b, ...a.filter((x) => !seen.has(x.id))];
+  };
+  return {
+    budgets: byId(local.budgets, remote.budgets),
+    goals: byId(local.goals, remote.goals),
+    upcoming: byId(local.upcoming, remote.upcoming),
+    wallets: byId(local.wallets, remote.wallets),
+    walletMeta: { ...(local.walletMeta ?? {}), ...(remote.walletMeta ?? {}) },
+  };
+}
+
+async function pushExtras(uid, extras, at) {
+  const { error } = await supabase.from('user_extras').upsert({
+    user_id: uid,
+    data: extras,
+    updated_at: new Date(at).toISOString(),
+  });
+  if (error) return 'error';
+  lastSyncedExtras = JSON.stringify(extras);
+  return 'ok';
+}
+
 export const storage = {
 
   async getSettings() {
@@ -273,6 +306,7 @@ export const storage = {
       expenses,
       customCategories,
       savingsGoal,
+      extras: this.getExtrasLocal(),
     };
   },
 
@@ -283,6 +317,7 @@ export const storage = {
       this.setExpenses(Array.isArray(data.expenses) ? data.expenses : []),
       this.setCustomCategories(Array.isArray(data.customCategories) ? data.customCategories : []),
       this.setSavingsGoal(data.savingsGoal ?? {}),
+      data.extras && typeof data.extras === 'object' ? this.setExtras(data.extras) : null,
     ]);
   },
 
@@ -291,6 +326,8 @@ export const storage = {
     localStorage.removeItem(EXPENSES_KEY);
     localStorage.removeItem(CUSTOM_CATEGORIES_KEY);
     localStorage.removeItem(SAVINGS_GOAL_KEY);
+    localStorage.removeItem(EXTRAS_KEY);
+    lastSyncedExtras = null;
     if (!isConfigured) return;
     const uid = await currentUserId();
     if (!uid) return;
@@ -299,6 +336,7 @@ export const storage = {
       supabase.from('custom_categories').delete().eq('user_id', uid),
       supabase.from('settings').delete().eq('user_id', uid),
       supabase.from('savings_goal').delete().eq('user_id', uid),
+      supabase.from('user_extras').delete().eq('user_id', uid),
     ]);
   },
 
@@ -314,14 +352,68 @@ export const storage = {
     return readLocal(CUSTOM_CATEGORIES_KEY, []);
   },
 
-  // Budgets, goals, upcoming items and wallets. Device-local until the matching
-  // Supabase tables and sync code exist for them.
+  // Budgets, goals, upcoming items and wallets. Stored locally as
+  // { extras, updatedAt }; older builds stored the bare object.
   getExtrasLocal() {
-    return readLocal(EXTRAS_KEY, {});
+    const v = readLocal(EXTRAS_KEY, {});
+    return v && v.extras ? v.extras : (v ?? {});
   },
 
-  setExtrasLocal(extras) {
-    writeLocal(EXTRAS_KEY, extras);
+  getExtrasUpdatedAt() {
+    return Number(readLocal(EXTRAS_KEY, {})?.updatedAt) || 0;
+  },
+
+  // Reconcile this device with the user_extras row. Last write wins by updatedAt.
+  // Returns { status: 'off' | 'ok' | 'error', extras: <remote data to adopt> | null }.
+  async syncExtras() {
+    if (!isConfigured) return { status: 'off', extras: null };
+    const uid = await currentUserId();
+    if (!uid) return { status: 'off', extras: null };
+    const { data, error } = await supabase
+      .from('user_extras')
+      .select('data, updated_at')
+      .eq('user_id', uid)
+      .maybeSingle();
+    if (error) return { status: 'error', extras: null };
+
+    const local = this.getExtrasLocal();
+    const localAt = this.getExtrasUpdatedAt();
+    const remoteAt = data ? Date.parse(data.updated_at) || 0 : 0;
+
+    // Data created before sync existed has no timestamp. Upload or merge it once.
+    if (localAt === 0 && hasExtrasData(local)) {
+      const merged = data ? mergeExtras(local, data.data ?? {}) : local;
+      const at = Math.max(Date.now(), remoteAt + 1);
+      writeLocal(EXTRAS_KEY, { extras: merged, updatedAt: at });
+      const status = await pushExtras(uid, merged, at);
+      return { status, extras: merged };
+    }
+
+    if (data && remoteAt > localAt) {
+      writeLocal(EXTRAS_KEY, { extras: data.data, updatedAt: remoteAt });
+      lastSyncedExtras = JSON.stringify(data.data);
+      return { status: 'ok', extras: data.data };
+    }
+    if (localAt > remoteAt) {
+      const status = await pushExtras(uid, local, localAt);
+      return { status, extras: local };
+    }
+    // Same timestamp: return the server copy anyway so the UI state matches it,
+    // even if an earlier (cancelled) sync already stored it locally.
+    lastSyncedExtras = JSON.stringify(data ? data.data : local);
+    return { status: 'ok', extras: data ? data.data : null };
+  },
+
+  // Save locally, then push. Returns the sync status.
+  async setExtras(extras) {
+    const json = JSON.stringify(extras);
+    if (json === lastSyncedExtras) return 'ok';
+    const at = Date.now();
+    writeLocal(EXTRAS_KEY, { extras, updatedAt: at });
+    if (!isConfigured) return 'off';
+    const uid = await currentUserId();
+    if (!uid) return 'off';
+    return pushExtras(uid, extras, at);
   },
 
   getSavingsGoalLocal() {

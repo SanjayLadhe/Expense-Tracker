@@ -26,6 +26,7 @@ export const DEFAULT_EXTRAS = {
 
 const initialState = {
   extras: DEFAULT_EXTRAS,
+  extrasSync: 'off',
   expenses: [],
   settings: DEFAULT_SETTINGS,
   customCategories: [],
@@ -77,6 +78,9 @@ function reducer(state, action) {
 
     case 'SET_CUSTOM_CATEGORIES':
       return { ...state, customCategories: action.payload };
+
+    case 'SET_EXTRAS_SYNC':
+      return { ...state, extrasSync: action.payload };
 
     case 'SET_EXTRAS':
       return { ...state, extras: { ...state.extras, ...action.payload } };
@@ -149,13 +153,15 @@ export function AppProvider({ children }) {
     // Phase 2: async fetch from Supabase (if configured) and reconcile
     (async () => {
       try {
-        const [settings, expenses, customCategories, savingsGoal] = await Promise.all([
+        const [settings, expenses, customCategories, savingsGoal, extrasSync] = await Promise.all([
           storage.getSettings(),
           storage.getExpenses(),
           storage.getCustomCategories(),
           storage.getSavingsGoal(),
+          storage.syncExtras().catch(() => ({ status: 'error', extras: null })),
         ]);
         if (cancelled) return;
+        dispatch({ type: 'SET_EXTRAS_SYNC', payload: extrasSync.status });
         dispatch({
           type: 'INIT',
           payload: {
@@ -163,6 +169,7 @@ export function AppProvider({ children }) {
             expenses: expenses || [],
             customCategories: customCategories || [],
             savingsGoal: { ...DEFAULT_GOAL, ...savingsGoal },
+            ...(extrasSync.extras ? { extras: { ...DEFAULT_EXTRAS, ...extrasSync.extras } } : {}),
           },
         });
       } catch {
@@ -187,7 +194,10 @@ export function AppProvider({ children }) {
       storage.setCustomCategories(state.customCategories);
     }
     if (prev.extras !== state.extras && prev.loaded) {
-      storage.setExtrasLocal(state.extras);
+      storage
+        .setExtras(state.extras)
+        .then((status) => dispatch({ type: 'SET_EXTRAS_SYNC', payload: status }))
+        .catch(() => dispatch({ type: 'SET_EXTRAS_SYNC', payload: 'error' }));
     }
     if (prev.savingsGoal !== state.savingsGoal && prev.loaded) {
       storage.setSavingsGoal(state.savingsGoal);

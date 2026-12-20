@@ -13,7 +13,7 @@ const TABS = [
 ];
 
 export default function Plans() {
-  const { dispatch } = useApp();
+  const { dispatch, extrasSync } = useApp();
   const [tab, setTab] = useState('budgets');
   const Active = TABS.find((t) => t.id === tab).Cmp;
   return (
@@ -23,6 +23,11 @@ export default function Plans() {
         <button type="button" onClick={() => dispatch({ type: 'SET_ACTIVE_TAB', payload: 'budgets' })} className="text-sm text-[#3B82F6]">
           Monthly budget &amp; salary settings →
         </button>
+        <p className="mt-1 text-xs dark:text-[#9CA3AF] text-gray-500" data-testid="sync-status">
+          {extrasSync === 'ok' && 'Synced across your devices'}
+          {extrasSync === 'off' && 'Saved on this device only'}
+          {extrasSync === 'error' && 'Saved on this device. Sync is not set up on the server yet.'}
+        </p>
       </div>
       <div className="flex gap-2 overflow-x-auto" role="tablist">
         {TABS.map((t) => (
