@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   PlusCircle,
   Zap,
+  PiggyBank,
   Clock,
   BarChart3,
   Target,
@@ -24,6 +25,7 @@ const navItems = [
   { id: 'history', label: 'History', icon: Clock },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'budgets', label: 'Budgets', icon: Target },
+  { id: 'plans', label: 'Plans', icon: PiggyBank },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 

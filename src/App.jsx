@@ -6,6 +6,7 @@ import BottomNav from './components/BottomNav.jsx';
 import Toast from './components/Toast.jsx';
 import Dashboard from './components/Dashboard.jsx';
 import AddExpense from './components/AddExpense.jsx';
+import Plans from './components/Plans.jsx';
 import QuickLog from './components/QuickLog.jsx';
 import { hasQuickLink } from './lib/quickLink.js';
 import History from './components/History.jsx';
@@ -55,6 +56,8 @@ function TabContent({ activeTab }) {
           <AddExpense />
         </div>
       );
+    case 'plans':
+      return <Plans />;
     case 'quick':
       return <QuickLog />;
     case 'history':

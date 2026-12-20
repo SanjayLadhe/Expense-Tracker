@@ -4,6 +4,7 @@ const SETTINGS_KEY = 'expense_tracker_settings';
 const EXPENSES_KEY = 'expense_tracker_expenses';
 const CUSTOM_CATEGORIES_KEY = 'expense_tracker_custom_categories';
 const SAVINGS_GOAL_KEY = 'expense_tracker_savings_goal';
+const EXTRAS_KEY = 'expense_tracker_extras';
 
 function readLocal(key, fallback) {
   try {
@@ -311,6 +312,16 @@ export const storage = {
 
   getCustomCategoriesLocal() {
     return readLocal(CUSTOM_CATEGORIES_KEY, []);
+  },
+
+  // Budgets, goals, upcoming items and wallets. Device-local until the matching
+  // Supabase tables exist (see supabase-extras.sql).
+  getExtrasLocal() {
+    return readLocal(EXTRAS_KEY, {});
+  },
+
+  setExtrasLocal(extras) {
+    writeLocal(EXTRAS_KEY, extras);
   },
 
   getSavingsGoalLocal() {
