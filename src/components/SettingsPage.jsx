@@ -16,11 +16,13 @@ import {
   FolderTree,
   RotateCcw,
   Zap,
+  Lock,
   Info,
 } from 'lucide-react';
 import { useApp } from '../lib/AppContext.jsx';
 import { DEFAULT_CATEGORIES, CURRENCY_SYMBOLS, PAYMENT_MODES, mergeCategories, buildOverride, HIDDEN_MARK, EMOJI_CHOICES, firstEmoji, isEmojiIcon } from '../lib/categories.js';
 import { storage } from '../lib/storage.js';
+import { lockSupported, getLockConfig, enableLock, disableLock } from '../lib/appLock.js';
 import IconRenderer from './IconRenderer.jsx';
 
 const CARD =
@@ -560,6 +562,23 @@ export default function SettingsPage() {
     reader.readAsText(file);
   };
 
+  const [lockOn, setLockOn] = useState(() => !!getLockConfig());
+  const toggleLock = async () => {
+    try {
+      if (lockOn) {
+        disableLock();
+        setLockOn(false);
+        addToast('App lock turned off');
+      } else {
+        await enableLock();
+        setLockOn(true);
+        addToast('App lock turned on');
+      }
+    } catch {
+      addToast('Could not set up the lock on this device', 'error');
+    }
+  };
+
   const [sheetUrl, setSheetUrl] = useState('');
   const importFromSheet = async () => {
     const m = sheetUrl.match(/\/spreadsheets\/d\/(e\/)?([\w-]+)/);
@@ -974,6 +993,28 @@ export default function SettingsPage() {
               </div>
             )}
           </div>
+        </SettingsSection>
+
+        <SettingsSection title="App lock" subtitle="Face ID, fingerprint or device PIN" icon={Lock}>
+          {lockSupported() ? (
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={toggleLock}
+                className="rounded-xl bg-[#3B82F6] px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-600"
+              >
+                {lockOn ? 'Turn off app lock' : 'Turn on app lock'}
+              </button>
+              <p className="text-xs dark:text-[#9CA3AF] text-gray-600">
+                {lockOn ? 'On.' : 'Off.'} Locks when you open the app and after it has been in the background for 30 seconds.
+                This keeps people out of the screen on this device. It does not encrypt your data.
+              </p>
+            </div>
+          ) : (
+            <p className="text-sm dark:text-[#9CA3AF] text-gray-600">
+              This browser or connection does not support biometric lock. It needs HTTPS and a device with Face ID, fingerprint or a PIN.
+            </p>
+          )}
         </SettingsSection>
 
         <SettingsSection title="Back Tap, Siri & shortcuts" subtitle="Log from the lock screen or by tapping your phone" icon={Zap}>

@@ -315,7 +315,7 @@ export const storage = {
   },
 
   // Budgets, goals, upcoming items and wallets. Device-local until the matching
-  // Supabase tables exist (see supabase-extras.sql).
+  // Supabase tables and sync code exist for them.
   getExtrasLocal() {
     return readLocal(EXTRAS_KEY, {});
   },
