@@ -66,3 +66,16 @@ export function dueStatus(nextDate, today = ymd(new Date())) {
 }
 
 export const uid = (p) => `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+// Wallets: an expense in a foreign wallet is stored in the base currency
+// (amount * rate) and the original amount is kept in extras.walletMeta.
+export function toBase(original, wallet) {
+  return Math.round(original * (Number(wallet?.rate) || 1) * 100) / 100;
+}
+
+export function walletSpend(walletId, expenses, walletMeta, yearMonth) {
+  return expenses
+    .filter((e) => e.date?.slice(0, 7) === yearMonth)
+    .filter((e) => (walletMeta[e.id]?.walletId ?? 'main') === walletId)
+    .reduce((s, e) => s + (walletMeta[e.id]?.original ?? e.amount ?? 0), 0);
+}

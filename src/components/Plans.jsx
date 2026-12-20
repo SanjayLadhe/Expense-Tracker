@@ -3,11 +3,13 @@ import { useApp } from '../lib/AppContext.jsx';
 import BudgetsTab from './plans/BudgetsTab.jsx';
 import GoalsTab from './plans/GoalsTab.jsx';
 import UpcomingTab from './plans/UpcomingTab.jsx';
+import WalletsTab from './plans/WalletsTab.jsx';
 
 const TABS = [
   { id: 'budgets', label: 'Budgets', Cmp: BudgetsTab },
   { id: 'goals', label: 'Goals', Cmp: GoalsTab },
   { id: 'upcoming', label: 'Upcoming', Cmp: UpcomingTab },
+  { id: 'wallets', label: 'Wallets', Cmp: WalletsTab },
 ];
 
 export default function Plans() {
