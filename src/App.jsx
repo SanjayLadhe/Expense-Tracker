@@ -6,6 +6,8 @@ import BottomNav from './components/BottomNav.jsx';
 import Toast from './components/Toast.jsx';
 import Dashboard from './components/Dashboard.jsx';
 import AddExpense from './components/AddExpense.jsx';
+import QuickLog from './components/QuickLog.jsx';
+import { hasQuickLink } from './lib/quickLink.js';
 import History from './components/History.jsx';
 import Analytics from './components/Analytics.jsx';
 import Budgets from './components/Budgets.jsx';
@@ -53,6 +55,8 @@ function TabContent({ activeTab }) {
           <AddExpense />
         </div>
       );
+    case 'quick':
+      return <QuickLog />;
     case 'history':
       return <History />;
     case 'analytics':
@@ -116,6 +120,10 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [dispatch, closeModals]);
+
+  useEffect(() => {
+    if (loaded && hasQuickLink()) dispatch({ type: 'SET_ACTIVE_TAB', payload: 'quick' });
+  }, [loaded, dispatch]);
 
   if (authLoading) {
     return <AuthLoading />;

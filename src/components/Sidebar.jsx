@@ -2,6 +2,7 @@ import {
   Wallet,
   LayoutDashboard,
   PlusCircle,
+  Zap,
   Clock,
   BarChart3,
   Target,
@@ -19,6 +20,7 @@ import { useAuth } from '../lib/AuthContext.jsx';
 const navItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'add', label: 'Add Expense', icon: PlusCircle },
+  { id: 'quick', label: 'Quick Log', icon: Zap },
   { id: 'history', label: 'History', icon: Clock },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'budgets', label: 'Budgets', icon: Target },
